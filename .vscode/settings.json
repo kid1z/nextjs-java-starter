@@ -1,0 +1,18 @@
+{
+  "java.compile.nullAnalysis.mode": "automatic",
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "[javascript]": {
+    "editor.tabSize": 2,
+    "editor.indentSize": 2
+  },
+  "[typescript]": {
+    "editor.tabSize": 2,
+    "editor.indentSize": 2
+  },
+  "[java]": {
+    "editor.tabSize": 4,
+    "editor.indentSize": 4
+  }
+}

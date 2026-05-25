@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: next-java-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/next_java}
+    username: ${DATABASE_USERNAME:next_java}
+    password: ${DATABASE_PASSWORD:next_java}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:replace-this-secret-with-at-least-32-bytes}
+    issuer: next-java-api
+    expiration-minutes: 60
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
