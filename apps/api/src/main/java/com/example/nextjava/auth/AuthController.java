@@ -1,5 +1,6 @@
 package com.example.nextjava.auth;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.example.nextjava.user.UserMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -19,12 +20,20 @@ public class AuthController {
   private final UserMapper userMapper;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
+  private final AuthenticationMapper authenticationMapper;
+  private final TokenHashService tokenHashService;
 
   public AuthController(
-    UserMapper userMapper, PasswordEncoder passwordEncoder, JwtService jwtService) {
+      UserMapper userMapper,
+      PasswordEncoder passwordEncoder,
+      JwtService jwtService,
+      AuthenticationMapper authenticationMapper,
+      TokenHashService tokenHashService) {
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.authenticationMapper = authenticationMapper;
+        this.tokenHashService = tokenHashService;
     }
 
   @PostMapping("/register")
@@ -37,7 +46,7 @@ public class AuthController {
 
     userMapper.create(request.email(), passwordEncoder.encode(request.password()), request.name());
     var user = userMapper.findByEmail(request.email());
-    return new AuthResponse(jwtService.createToken(user.id(), user.email()));
+    return createAuthResponse(user.id(), user.email());
   }
 
   @PostMapping("/login")
@@ -47,7 +56,36 @@ public class AuthController {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
     }
 
-    return new AuthResponse(jwtService.createToken(user.id(), user.email()));
+    return createAuthResponse(user.id(), user.email());
+  }
+
+  @PostMapping("/refresh")
+  AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
+    try {
+      var claims = jwtService.parseClaims(request.refreshToken());
+      if (!jwtService.isRefreshToken(claims)) {
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+      }
+
+      var userId = authenticationMapper.findUserIdByActiveRefreshToken(
+          tokenHashService.hash(request.refreshToken()));
+      if (userId == null || userId != Long.parseLong(claims.getSubject())) {
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+      }
+
+      var user = userMapper.findById(userId);
+      if (user == null) {
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+      }
+
+      authenticationMapper.revokeByRefreshTokenHash(tokenHashService.hash(request.refreshToken()));
+      return createAuthResponse(user.id(), user.email());
+    } catch (RuntimeException exception) {
+      if (exception instanceof ResponseStatusException responseStatusException) {
+        throw responseStatusException;
+      }
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token");
+    }
   }
 
   public record RegisterRequest(
@@ -55,5 +93,25 @@ public class AuthController {
 
   public record LoginRequest(@Email String email, @NotBlank String password) {}
 
-  public record AuthResponse(String token) {}
+  public record RefreshRequest(@JsonProperty("refresh_token") @NotBlank String refreshToken) {}
+
+  public record AuthResponse(
+      @JsonProperty("access_token") String accessToken,
+      @JsonProperty("refresh_token") String refreshToken,
+      @JsonProperty("token_type") String tokenType,
+      @JsonProperty("expires_in") long expiresIn) {}
+
+  private AuthResponse createAuthResponse(long userId, String email) {
+    var accessToken = jwtService.createAccessToken(userId, email);
+    var refreshToken = jwtService.createRefreshToken(userId, email);
+
+    authenticationMapper.create(
+        userId,
+        tokenHashService.hash(accessToken.token()),
+        tokenHashService.hash(refreshToken.token()),
+        accessToken.expiresAt(),
+        refreshToken.expiresAt());
+
+    return new AuthResponse(accessToken.token(), refreshToken.token(), "Bearer", 3600);
+  }
 }

@@ -20,6 +20,7 @@ app:
   jwt:
     secret: ${JWT_SECRET:replace-this-secret-with-at-least-32-bytes}
     issuer: next-java-api
-    expiration-minutes: 60
+    access-token-expiration-minutes: 60
+    refresh-token-expiration-days: 7
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}

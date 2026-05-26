@@ -11,6 +11,14 @@ public interface UserMapper {
       """
       SELECT id, email, password_hash, name, created_at
       FROM users
+      WHERE id = #{id}
+      """)
+  User findById(@Param("id") long id);
+
+  @Select(
+      """
+      SELECT id, email, password_hash, name, created_at
+      FROM users
       WHERE email = #{email}
       """)
   User findByEmail(@Param("email") String email);
