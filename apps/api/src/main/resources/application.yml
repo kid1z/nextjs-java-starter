@@ -17,8 +17,15 @@ mybatis:
     map-underscore-to-camel-case: true
 
 app:
+  better-auth:
+    jwt:
+      jwk-set-uri: ${BETTER_AUTH_JWKS_URI:http://localhost:3000/api/auth/jwks}
+      issuer: ${BETTER_AUTH_JWT_ISSUER:http://localhost:3000}
+      audience: ${BETTER_AUTH_JWT_AUDIENCE:http://localhost:3000}
+  auth:
+    internal-secret: ${INTERNAL_AUTH_SECRET:dev-internal-auth-secret}
   jwt:
-    secret: ${JWT_SECRET:replace-this-secret-with-at-least-32-bytes}
+    secret: ${JWT_SECRET:usZHFtpjvwULQTPk3PcBaVsz4AEZcq6T}
     issuer: next-java-api
     access-token-expiration-minutes: 60
     refresh-token-expiration-days: 7

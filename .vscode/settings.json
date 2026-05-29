@@ -13,6 +13,7 @@
   },
   "[java]": {
     "editor.tabSize": 4,
-    "editor.indentSize": 4
+    "editor.indentSize": 4,
+    "editor.formatOnSave": true
   }
 }

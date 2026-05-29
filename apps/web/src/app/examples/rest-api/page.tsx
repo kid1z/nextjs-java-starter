@@ -4,15 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useState } from "react";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
 import {
   createTask,
   deleteTask,
   listTasks,
   Task,
   TaskInput,
-  updateTask
+  updateTask,
 } from "@/lib/api";
-import { useSessionStore } from "@/store/session-store";
 
 const statusOptions: TaskInput["status"][] = ["todo", "doing", "done"];
 
@@ -26,14 +26,13 @@ export default function RestApiExamplePage() {
 
 export function RestApiExample() {
   const queryClient = useQueryClient();
-  const logout = useSessionStore((state) => state.logout);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<TaskInput["status"]>("todo");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const tasksQuery = useQuery({
     queryKey: ["tasks"],
-    queryFn: listTasks
+    queryFn: listTasks,
   });
 
   const saveMutation = useMutation({
@@ -44,12 +43,12 @@ export function RestApiExample() {
       setTitle("");
       setStatus("todo");
       setEditingTask(null);
-    }
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteTask,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] })
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
   });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -63,12 +62,17 @@ export function RestApiExample() {
     setStatus(task.status);
   }
 
+  async function handleLogout() {
+    await authClient.signOut();
+    queryClient.clear();
+  }
+
   return (
     <main className="mx-auto grid min-h-screen w-full max-w-5xl gap-6 px-6 py-10">
       <div className="grid gap-2">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-3xl font-semibold">Full REST API Example</h1>
-          <Button type="button" variant="outline" onClick={logout}>
+          <Button type="button" variant="outline" onClick={handleLogout}>
             Logout
           </Button>
         </div>
@@ -82,7 +86,10 @@ export function RestApiExample() {
         <h2 className="text-lg font-medium">
           {editingTask ? `Edit task #${editingTask.id}` : "Create task"}
         </h2>
-        <form className="grid gap-3 md:grid-cols-[1fr_160px_auto]" onSubmit={handleSubmit}>
+        <form
+          className="grid gap-3 md:grid-cols-[1fr_160px_auto]"
+          onSubmit={handleSubmit}
+        >
           <input
             className="h-10 border border-input bg-background px-3"
             placeholder="Task title"
@@ -92,7 +99,9 @@ export function RestApiExample() {
           <select
             className="h-10 border border-input bg-background px-3"
             value={status}
-            onChange={(event) => setStatus(event.target.value as TaskInput["status"])}
+            onChange={(event) =>
+              setStatus(event.target.value as TaskInput["status"])
+            }
           >
             {statusOptions.map((option) => (
               <option key={option} value={option}>
@@ -105,14 +114,20 @@ export function RestApiExample() {
               {editingTask ? "Update" : "Create"}
             </Button>
             {editingTask ? (
-              <Button type="button" variant="outline" onClick={() => setEditingTask(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingTask(null)}
+              >
                 Cancel
               </Button>
             ) : null}
           </div>
         </form>
         {saveMutation.error ? (
-          <p className="text-sm text-destructive">{saveMutation.error.message}</p>
+          <p className="text-sm text-destructive">
+            {saveMutation.error.message}
+          </p>
         ) : null}
       </section>
 
@@ -149,7 +164,11 @@ export function RestApiExample() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={() => startEdit(task)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => startEdit(task)}
+                >
                   Edit
                 </Button>
                 <Button

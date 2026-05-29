@@ -13,61 +13,58 @@ import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-@Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-  private final JwtService jwtService;
-  private final AuthenticationMapper authenticationMapper;
-  private final TokenHashService tokenHashService;
+    private final JwtService jwtService;
+    private final AuthenticationMapper authenticationMapper;
+    private final TokenHashService tokenHashService;
 
-  public JwtAuthenticationFilter(
-      JwtService jwtService,
-      AuthenticationMapper authenticationMapper,
-      TokenHashService tokenHashService) {
-    this.jwtService = jwtService;
-    this.authenticationMapper = authenticationMapper;
-    this.tokenHashService = tokenHashService;
-  }
-
-  @Override
-  protected void doFilterInternal(
-      @NonNull HttpServletRequest request,
-      @NonNull HttpServletResponse response,
-      @NonNull FilterChain filterChain)
-      throws ServletException, IOException {
-    var header = request.getHeader(HttpHeaders.AUTHORIZATION);
-
-    if (header == null || !header.startsWith("Bearer ")) {
-      filterChain.doFilter(request, response);
-      return;
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            AuthenticationMapper authenticationMapper,
+            TokenHashService tokenHashService) {
+        this.jwtService = jwtService;
+        this.authenticationMapper = authenticationMapper;
+        this.tokenHashService = tokenHashService;
     }
 
-    try {
-      var token = header.substring(7);
-      var claims = jwtService.parseClaims(token);
-      if (!jwtService.isAccessToken(claims)
-          || !authenticationMapper.hasActiveAccessToken(tokenHashService.hash(token))) {
-        SecurityContextHolder.clearContext();
-        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid access token");
-        return;
-      }
+    @Override
+    protected void doFilterInternal(
+            @NonNull HttpServletRequest request,
+            @NonNull HttpServletResponse response,
+            @NonNull FilterChain filterChain)
+            throws ServletException, IOException {
+        var header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
-      var authentication =
-          new UsernamePasswordAuthenticationToken(
-              claims.getSubject(), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
-      SecurityContextHolder.getContext().setAuthentication(authentication);
-    } catch (ExpiredJwtException ignored) {
-      SecurityContextHolder.clearContext();
-      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "ACCESS_TOKEN_EXPIRED");
-      return;
-    } catch (JwtException ignored) {
-      SecurityContextHolder.clearContext();
-      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid access token");
-      return;
+        if (header == null || !header.startsWith("Bearer ")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        try {
+            var token = header.substring(7);
+            var claims = jwtService.parseClaims(token);
+            if (!jwtService.isAccessToken(claims)
+                    || !authenticationMapper.hasActiveAccessToken(tokenHashService.hash(token))) {
+                SecurityContextHolder.clearContext();
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid access token");
+                return;
+            }
+
+            var authentication = new UsernamePasswordAuthenticationToken(
+                    claims.getSubject(), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        } catch (ExpiredJwtException ignored) {
+            SecurityContextHolder.clearContext();
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "ACCESS_TOKEN_EXPIRED");
+            return;
+        } catch (JwtException ignored) {
+            SecurityContextHolder.clearContext();
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid access token");
+            return;
+        }
+
+        filterChain.doFilter(request, response);
     }
-
-    filterChain.doFilter(request, response);
-  }
 }

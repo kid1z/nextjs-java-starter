@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS jwks (
+  id TEXT PRIMARY KEY,
+  "publicKey" TEXT NOT NULL,
+  "privateKey" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL,
+  "expiresAt" TIMESTAMPTZ
+);

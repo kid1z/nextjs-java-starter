@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { FormEvent, useState } from "react";
@@ -15,13 +14,13 @@ import {
 } from "@/components/ui/card";
 import {
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import { useSessionStore } from "@/store/session-store";
 
 export function LoginForm({
   className,
@@ -30,46 +29,57 @@ export function LoginForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const setToken = useSessionStore((state) => state.setToken);
+  const [isPending, setIsPending] = useState(false);
 
-  const mutation = useMutation({
-    mutationFn: () => authClient.signIn.email({ email, password }),
-    onSuccess: (result) => {
-      if (result.error) {
-        toast.error("Login failed", {
-          description: "Email or password is incorrect."
-        });
-        return;
-      }
-
-      const token =
-        result.data && "token" in result.data && typeof result.data.token === "string"
-          ? result.data.token
-          : null;
-
-      if (!token) {
-        toast.error("Login failed", {
-          description: "The auth server did not return a token."
-        });
-        return;
-      }
-
-      setToken(token);
-      toast.success("Login successful", {
-        description: "Your session is ready."
+  const handleGoogleSignin = async () => {
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/auth/social-callback",
       });
-      router.replace("/");
-    },
-    onError: () => {
-      toast.error("Login failed", {
-        description: "Email or password is incorrect."
+
+      if (result.error) {
+        toast.error("Google Sign-In failed", {
+          description: "Unable to sign in with Google.",
+        });
+        return;
+      }
+    } catch (error) {
+      toast.error("Google Sign-In failed", {
+        description: "An unexpected error occurred during Google Sign-In.",
       });
     }
-  });
+  };
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    mutation.mutate();
+    setIsPending(true);
+
+    try {
+      const result = await authClient.signIn.email({
+        email,
+        password,
+      });
+
+      if (result.error) {
+        toast.error("Login failed", {
+          description:
+            result.error.message ?? "Email or password is incorrect.",
+        });
+        return;
+      }
+
+      toast.success("Login successful", {
+        description: "Your session is ready.",
+      });
+      router.replace("/");
+    } catch {
+      toast.error("Login failed", {
+        description: "Email or password is incorrect.",
+      });
+    } finally {
+      setIsPending(false);
+    }
   }
 
   return (
@@ -78,7 +88,7 @@ export function LoginForm({
         <CardHeader>
           <CardTitle>Login to your account</CardTitle>
           <CardDescription>
-            Enter your email and password to receive a JWT token.
+            Enter your email and password to access your account.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -108,9 +118,19 @@ export function LoginForm({
                 />
               </Field>
               <Field>
-                <Button type="submit" disabled={mutation.isPending}>
-                  {mutation.isPending ? "Logging in" : "Login"}
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? "Logging in" : "Login"}
                 </Button>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={handleGoogleSignin}
+                >
+                  Login with Google
+                </Button>
+                <FieldDescription className="text-center">
+                  Don&apos;t have an account? <a href="/auth/signup">Sign up</a>
+                </FieldDescription>
               </Field>
             </FieldGroup>
           </form>

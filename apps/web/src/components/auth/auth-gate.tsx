@@ -1,25 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useSessionStore } from "@/store/session-store";
+import { useEffect } from "react";
+import { authClient } from "@/lib/auth-client";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const isAuthenticated = useSessionStore((state) => state.isAuthenticated);
-  const [hasHydrated, setHasHydrated] = useState(false);
+  const { data: session, isPending } = authClient.useSession();
+
+  console.log("session", session);
 
   useEffect(() => {
-    setHasHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (hasHydrated && !isAuthenticated) {
+    if (!isPending && !session) {
       router.replace("/auth/login");
     }
-  }, [hasHydrated, isAuthenticated, router]);
+  }, [isPending, router, session]);
 
-  if (!hasHydrated || !isAuthenticated) {
+  if (isPending || !session) {
     return (
       <main className="flex min-h-screen items-center justify-center px-6 text-sm text-muted-foreground">
         Checking session

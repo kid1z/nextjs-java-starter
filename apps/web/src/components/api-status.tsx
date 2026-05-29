@@ -2,12 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { useSessionStore } from "@/store/session-store";
 
 const healthSchema = z.object({
   status: z.string(),
-  service: z.string()
+  service: z.string(),
 });
 
 async function fetchHealth() {
@@ -22,12 +20,10 @@ async function fetchHealth() {
 }
 
 export function ApiStatus() {
-  const token = useSessionStore((state) => state.token);
-  const setToken = useSessionStore((state) => state.setToken);
   const { data, error, isPending } = useQuery({
     queryKey: ["api-health"],
     queryFn: fetchHealth,
-    retry: 1
+    retry: 1,
   });
 
   return (
@@ -40,7 +36,7 @@ export function ApiStatus() {
           </p>
         </div>
         <span className="rounded-md border border-border px-3 py-1 text-sm">
-          {isPending ? "Checking" : data?.status ?? "Offline"}
+          {isPending ? "Checking" : (data?.status ?? "Offline")}
         </span>
       </div>
 
@@ -51,14 +47,6 @@ export function ApiStatus() {
             ? `${data.service} is reachable`
             : "Start the Spring Boot API to complete the health check."}
       </div>
-
-      <Button
-        className="w-fit"
-        type="button"
-        onClick={() => setToken(token ? null : "demo-jwt-token")}
-      >
-        {token ? "Clear JWT demo state" : "Store JWT demo state"}
-      </Button>
     </section>
   );
 }
